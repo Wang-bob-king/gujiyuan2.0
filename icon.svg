@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1a1200"/>
+      <stop offset="100%" stop-color="#020204"/>
+    </radialGradient>
+    <radialGradient id="coreGrad" cx="50%" cy="40%" r="50%">
+      <stop offset="0%" stop-color="#fff8cc"/>
+      <stop offset="60%" stop-color="#ffcc33"/>
+      <stop offset="100%" stop-color="#d4a017" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="512" height="512" rx="80" fill="url(#bgGrad)"/>
+
+  <!-- 粒子星球外环轨道 -->
+  <ellipse cx="256" cy="256" rx="180" ry="60" fill="none" stroke="#ffcc33" stroke-width="1.2" stroke-opacity="0.25" transform="rotate(-30 256 256)"/>
+  <ellipse cx="256" cy="256" rx="180" ry="60" fill="none" stroke="#ffcc33" stroke-width="1.2" stroke-opacity="0.15" transform="rotate(30 256 256)"/>
+  <ellipse cx="256" cy="256" rx="60" ry="180" fill="none" stroke="#ffcc33" stroke-width="1.2" stroke-opacity="0.2"/>
+
+  <!-- 粒子群（模拟分散状态）-->
+  <g filter="url(#glow)" fill="#ffcc33">
+    <!-- 内核区粒子 -->
+    <circle cx="256" cy="256" r="5" fill-opacity="1"/>
+    <circle cx="240" cy="248" r="3.5" fill-opacity="0.95"/>
+    <circle cx="272" cy="248" r="3" fill-opacity="0.9"/>
+    <circle cx="256" cy="235" r="3" fill-opacity="0.85"/>
+    <circle cx="256" cy="277" r="3.5" fill-opacity="0.85"/>
+
+    <!-- 中环粒子 -->
+    <circle cx="220" cy="232" r="2.5" fill-opacity="0.8"/>
+    <circle cx="292" cy="232" r="2" fill-opacity="0.75"/>
+    <circle cx="210" cy="260" r="2" fill-opacity="0.7"/>
+    <circle cx="302" cy="260" r="2.5" fill-opacity="0.8"/>
+    <circle cx="232" cy="296" r="2" fill-opacity="0.7"/>
+    <circle cx="280" cy="296" r="2" fill-opacity="0.65"/>
+    <circle cx="220" cy="278" r="2" fill-opacity="0.6"/>
+    <circle cx="292" cy="278" r="2" fill-opacity="0.65"/>
+    <circle cx="248" cy="218" r="2" fill-opacity="0.7"/>
+    <circle cx="268" cy="218" r="1.8" fill-opacity="0.6"/>
+
+    <!-- 外环飞散粒子 -->
+    <circle cx="180" cy="210" r="1.8" fill-opacity="0.55"/>
+    <circle cx="332" cy="210" r="1.5" fill-opacity="0.5"/>
+    <circle cx="170" cy="256" r="1.5" fill-opacity="0.45"/>
+    <circle cx="342" cy="256" r="1.8" fill-opacity="0.5"/>
+    <circle cx="190" cy="310" r="1.5" fill-opacity="0.45"/>
+    <circle cx="322" cy="310" r="1.5" fill-opacity="0.4"/>
+    <circle cx="230" cy="332" r="1.5" fill-opacity="0.4"/>
+    <circle cx="282" cy="332" r="1.5" fill-opacity="0.4"/>
+    <circle cx="256" cy="338" r="1.8" fill-opacity="0.45"/>
+    <circle cx="256" cy="174" r="1.8" fill-opacity="0.5"/>
+    <circle cx="200" cy="186" r="1.5" fill-opacity="0.45"/>
+    <circle cx="312" cy="186" r="1.5" fill-opacity="0.4"/>
+
+    <!-- 极远飞散粒子 -->
+    <circle cx="145" cy="190" r="1.2" fill-opacity="0.3"/>
+    <circle cx="367" cy="190" r="1.2" fill-opacity="0.3"/>
+    <circle cx="135" cy="256" r="1.2" fill-opacity="0.28"/>
+    <circle cx="377" cy="256" r="1.2" fill-opacity="0.28"/>
+    <circle cx="155" cy="330" r="1.2" fill-opacity="0.25"/>
+    <circle cx="357" cy="330" r="1.2" fill-opacity="0.25"/>
+    <circle cx="256" cy="140" r="1.2" fill-opacity="0.3"/>
+    <circle cx="256" cy="372" r="1.2" fill-opacity="0.28"/>
+    <circle cx="175" cy="155" r="1" fill-opacity="0.22"/>
+    <circle cx="337" cy="155" r="1" fill-opacity="0.22"/>
+    <circle cx="175" cy="357" r="1" fill-opacity="0.2"/>
+    <circle cx="337" cy="357" r="1" fill-opacity="0.2"/>
+  </g>
+
+  <!-- 核心光晕 -->
+  <circle cx="256" cy="256" r="38" fill="url(#coreGrad)" opacity="0.6"/>
+
+  <!-- 底部文字 -->
+  <text x="256" y="440" text-anchor="middle" font-family="'PingFang SC', -apple-system, sans-serif"
+        font-size="36" font-weight="bold" fill="#ffcc33" letter-spacing="6" opacity="0.9">古迹元</text>
+  <text x="256" y="468" text-anchor="middle" font-family="monospace"
+        font-size="13" fill="#d4a017" letter-spacing="2" opacity="0.6">MICRO-PARTICLE</text>
+</svg>

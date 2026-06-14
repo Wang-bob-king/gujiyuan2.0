@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#020204">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="古迹元">
+    <title>金城幻境 · 原画微观系统 (移动适配版)</title>
+
+    <!-- PWA 清单 -->
+    <link rel="manifest" href="manifest.json">
+    <!-- 桌面图标 -->
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon.svg">
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js"
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        :root {
+            --gold: #ffcc33;
+            --accent: #d4a017;
+            --bg: #020204;
+            --panel: rgba(10, 12, 18, 0.95);
+            --border: rgba(212, 160, 23, 0.3);
+        }
+        body { 
+            margin: 0; overflow: hidden; background-color: var(--bg); color: #fff; 
+            font-family: 'PingFang SC', -apple-system, sans-serif; display: flex; height: 100vh;
+            flex-direction: row;
+        }
+        
+        #panel { 
+            width: 380px; height: 100%; background: var(--panel); backdrop-filter: blur(20px); 
+            border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px; 
+            box-sizing: border-box; z-index: 100; overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        h1 { font-size: 1.3rem; margin: 0; color: var(--gold); text-align: center; letter-spacing: 2px; }
+        .subtitle { font-size: 0.65rem; text-align: center; opacity: 0.5; margin-bottom: 20px; display: block; }
+
+        #video-container { 
+            width: 100%; height: 140px; background: #000; border-radius: 10px; overflow: hidden; 
+            border: 1px solid var(--border); margin-bottom: 15px; position: relative;
+            flex-shrink: 0;
+        }
+        #webcam { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        .gesture-indicator {
+            position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,0.6);
+            color: var(--gold); padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: bold;
+        }
+
+        .ui-section { background: rgba(255,255,255,0.03); padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 15px; flex-shrink: 0;}
+        .ui-section label { display: block; font-size: 0.8rem; margin-bottom: 8px; color: var(--gold); font-weight: bold;}
+        
+        input[type="file"] { 
+            width: 100%; font-size: 0.75rem; color: #ccc; cursor: pointer;
+            background: rgba(0,0,0,0.5); padding: 8px; border-radius: 4px; border: 1px dashed var(--border);
+            box-sizing: border-box;
+        }
+
+        .hints-box {
+            background: rgba(0,0,0,0.5); border: 1px solid var(--border);
+            border-radius: 8px; padding: 15px; margin-bottom: 15px;
+            font-size: 0.75rem; line-height: 1.6; color: #eee; flex-shrink: 0;
+        }
+        .highlight { color: var(--gold); font-weight: bold; }
+        .control-title {
+            margin-top: 5px; margin-bottom: 5px; color: var(--gold); 
+            border-bottom: 1px solid rgba(255,204,51,0.3); padding-bottom: 3px; font-weight: bold;
+        }
+
+        #ai-msgs { flex-grow: 1; padding: 10px; overflow-y: auto; font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.3); border-radius: 8px; min-height: 120px; }
+        .bubble { padding: 8px 12px; border-radius: 8px; line-height: 1.5; }
+        .bot { background: rgba(212, 160, 23, 0.1); border-left: 2px solid var(--gold); }
+        .user { background: rgba(255, 255, 255, 0.05); align-self: flex-end; }
+        
+        #input-area { display: flex; margin-top: 10px; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; flex-shrink: 0;}
+        #ai-input { flex-grow: 1; background: transparent; border: none; padding: 10px; color: white; outline: none; }
+        #ai-btn { background: var(--gold); border: none; padding: 0 15px; cursor: pointer; font-weight: bold; color: #111; }
+
+        #viewport { 
+            flex-grow: 1; position: relative; cursor: grab; background-color: var(--bg); 
+            touch-action: none;
+            width: calc(100% - 380px);
+            height: 100%;
+        }
+        #viewport:active { cursor: grabbing; }
+
+        /* 📱 手机端专属布局 */
+        @media (max-width: 768px) {
+            body { flex-direction: column-reverse; }
+            #viewport { width: 100%; height: 55vh; }
+            #panel {
+                width: 100%; height: 45vh;
+                border-right: none; border-top: 1px solid var(--border);
+                padding: 15px;
+            }
+            #video-container { height: 100px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="panel">
+        <h1>古迹元</h1>
+        <span class="subtitle">PURE VISUAL MICRO-PARTICLE SYSTEM</span>
+        
+        <div id="video-container">
+            <video id="webcam" autoplay playsinline muted></video>
+            <div id="gesture-text" class="gesture-indicator">摄像头待命</div>
+        </div>
+        
+        <div class="ui-section">
+            <label>🖼️ 导入影像 (支持极近距离观察)</label>
+            <input type="file" id="img-input" accept="image/*">
+            <div id="st-main" style="font-size: 0.7rem; color: #888; margin-top: 5px;">等待高精度影像导入...</div>
+        </div>
+
+        <div class="hints-box">
+            <div class="control-title">👆 屏幕精准触控 (移动端)</div>
+            <span class="highlight">单指长按屏幕</span>：粒子聚合为原图<br>
+            <span class="highlight">松开手指</span>：粒子向空间扩散<br>
+            <span class="highlight">单指滑动屏幕</span>：左右旋转图像<br>
+            <span class="highlight">双指捏合屏幕</span>：推进/拉远镜头 (观察微观像素)<br>
+            
+            <div class="control-title" style="margin-top: 10px;">✋ 智能手势协同 (需授权摄像头)</div>
+            <span class="highlight">✊ 单手握拳</span>：聚合 & 平移旋转<br>
+            <span class="highlight">🖐️ 单手张开</span>：粒子向空间扩散<br>
+            <span class="highlight">👐 双手距离</span>：推进/拉远镜头
+        </div>
+
+        <div id="ai-msgs"><div class="bubble bot"></div></div>
+        <div id="input-area">
+            <input type="text" id="ai-input" placeholder="输入历史问题...">
+            <button id="ai-btn">溯源</button>
+        </div>
+    </div>
+
+    <div id="viewport"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // --- GPU 高精度无损着色器 ---
+        const gsVertexShader = `
+            attribute vec3 targetPosition;
+            attribute float aSize;
+            uniform float uTransition;
+            uniform float uPointMultiplier;
+            varying vec3 vColor;
+            varying float vTransition;
+            void main() {
+                vColor = color;
+                vTransition = uTransition;
+                vec3 finalPos = mix(position, targetPosition, uTransition);
+                vec4 mvPos = modelViewMatrix * vec4(finalPos, 1.0);
+                gl_PointSize = aSize * (uPointMultiplier / -mvPos.z);
+                gl_Position = projectionMatrix * mvPos;
+            }
+        `;
+
+        const gsFragmentShader = `
+            varying vec3 vColor;
+            varying float vTransition;
+            void main() {
+                vec2 pt = gl_PointCoord - vec2(0.5);
+                float d2 = dot(pt, pt) * 4.0;
+                if (vTransition > 0.1 && d2 > 1.0) discard;
+                float alpha = 1.0;
+                if (vTransition > 0.1) {
+                    alpha = smoothstep(1.0, 0.8, d2);
+                }
+                gl_FragColor = vec4(vColor, alpha);
+            }
+        `;
+
+        // --- 场景与相机 ---
+        const container = document.getElementById('viewport');
+        const scene = new THREE.Scene();
+        const fov = 45;
+        const getAspect = () => container.clientWidth / container.clientHeight;
+        const camera = new THREE.PerspectiveCamera(fov, getAspect(), 0.1, 1000);
+        camera.position.set(0, 0, 16);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true }); 
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        function getPointMultiplier() {
+            return container.clientHeight / (2.0 * Math.tan((fov * Math.PI / 180.0) / 2.0));
+        }
+
+        let gsPoints;
+        let uniforms = { 
+            uTransition: { value: 0 }, 
+            uPointMultiplier: { value: getPointMultiplier() }
+        };
+        
+        let currentTargetTransition = 0; 
+        let targetRotationY = 0;
+        let currentRotationY = 0;
+        let targetCameraZ = 16.0; 
+        
+        // --- 鼠标控制 (桌面端) ---
+        let isInteractionActive = false;
+        let previousMousePosition = { x: 0, y: 0 };
+
+        renderer.domElement.addEventListener('mousedown', (event) => {
+            isInteractionActive = true;
+            currentTargetTransition = 0.0;
+            previousMousePosition = { x: event.clientX, y: event.clientY };
+        });
+        window.addEventListener('mouseup', () => {
+            if (isInteractionActive) { isInteractionActive = false; currentTargetTransition = 1.0; }
+        });
+        window.addEventListener('mousemove', (event) => {
+            if (isInteractionActive) {
+                const deltaX = event.clientX - previousMousePosition.x;
+                targetRotationY += deltaX * 0.005; 
+                previousMousePosition = { x: event.clientX, y: event.clientY };
+            }
+        });
+        renderer.domElement.addEventListener('wheel', (event) => {
+            targetCameraZ += event.deltaY * 0.006;
+            targetCameraZ = Math.max(2.0, Math.min(40.0, targetCameraZ));
+        }, { passive: true });
+
+        // --- 触控控制 (移动端) ---
+        let prevPinchDist = null;
+        renderer.domElement.addEventListener('touchstart', (event) => {
+            if (event.touches.length === 1) {
+                isInteractionActive = true;
+                currentTargetTransition = 0.0;
+                previousMousePosition = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+            } else if (event.touches.length === 2) {
+                prevPinchDist = Math.hypot(
+                    event.touches[0].clientX - event.touches[1].clientX,
+                    event.touches[0].clientY - event.touches[1].clientY
+                );
+            }
+        }, { passive: false });
+        window.addEventListener('touchend', (event) => {
+            if (event.touches.length === 0) {
+                isInteractionActive = false; currentTargetTransition = 1.0; prevPinchDist = null;
+            }
+        });
+        window.addEventListener('touchmove', (event) => {
+            if (isInteractionActive && event.touches.length === 1) {
+                const deltaX = event.touches[0].clientX - previousMousePosition.x;
+                targetRotationY += deltaX * 0.005; 
+                previousMousePosition = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+            } else if (event.touches.length === 2) {
+                const dist = Math.hypot(
+                    event.touches[0].clientX - event.touches[1].clientX,
+                    event.touches[0].clientY - event.touches[1].clientY
+                );
+                if (prevPinchDist !== null) {
+                    const delta = dist - prevPinchDist;
+                    targetCameraZ -= delta * 0.05;
+                    targetCameraZ = Math.max(2.0, Math.min(40.0, targetCameraZ));
+                }
+                prevPinchDist = dist;
+            }
+        }, { passive: false });
+
+        // --- 极清百万采样引擎 ---
+        function loadGS(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const stMain = document.getElementById('st-main');
+                    stMain.innerText = "生成百万点阵中...";
+                    stMain.style.color = "#ffcc33";
+                    setTimeout(() => {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        const maxPixels = 1000000; 
+                        let width = img.width, height = img.height;
+                        const ratio = width / height;
+                        if (width * height > maxPixels) {
+                            width = Math.floor(Math.sqrt(maxPixels * ratio));
+                            height = Math.floor(maxPixels / width);
+                        }
+                        canvas.width = width; canvas.height = height;
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const pixels = ctx.getImageData(0, 0, width, height).data;
+                        if(gsPoints) { scene.remove(gsPoints); gsPoints.geometry.dispose(); gsPoints.material.dispose(); }
+                        const count = width * height;
+                        const positions = new Float32Array(count * 3);
+                        const targets = new Float32Array(count * 3);
+                        const colors = new Float32Array(count * 3);
+                        let actualCount = 0;
+                        const viewWidth = 18.0; 
+                        const spread = viewWidth / Math.max(width, height); 
+                        for (let y = 0; y < height; y++) {
+                            for (let x = 0; x < width; x++) {
+                                const i = (y * width + x) * 4;
+                                const alpha = pixels[i+3];
+                                if (alpha < 5) continue; 
+                                const r = pixels[i]/255, g = pixels[i+1]/255, b = pixels[i+2]/255;
+                                const idx = actualCount * 3;
+                                positions[idx] = (x - width/2) * spread;
+                                positions[idx+1] = (height/2 - y) * spread;
+                                positions[idx+2] = ((r+g+b)/3 - 0.5) * 0.8; 
+                                targets[idx] = (Math.random()-0.5)*80;
+                                targets[idx+1] = (Math.random()-0.5)*80;
+                                targets[idx+2] = (Math.random()-0.5)*80;
+                                colors[idx] = r; colors[idx+1] = g; colors[idx+2] = b;
+                                actualCount++;
+                            }
+                        }
+                        const geo = new THREE.BufferGeometry();
+                        geo.setAttribute('position', new THREE.BufferAttribute(positions.slice(0, actualCount*3), 3));
+                        geo.setAttribute('targetPosition', new THREE.BufferAttribute(targets.slice(0, actualCount*3), 3));
+                        geo.setAttribute('color', new THREE.BufferAttribute(colors.slice(0, actualCount*3), 3));
+                        const pointSize = spread * 1.02; 
+                        geo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(actualCount).fill(pointSize), 1));
+                        const mat = new THREE.ShaderMaterial({
+                            uniforms: uniforms, vertexShader: gsVertexShader, fragmentShader: gsFragmentShader,
+                            transparent: true, depthWrite: false, blending: THREE.NormalBlending, vertexColors: true
+                        });
+                        gsPoints = new THREE.Points(geo, mat);
+                        scene.add(gsPoints);
+                        stMain.innerText = "✅ 影像载入完成，可在屏幕上方滑动/缩放查看微观细节！";
+                        stMain.style.color = "#00ff88";
+                    }, 100);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        document.getElementById('img-input').onchange = (e) => { if(e.target.files[0]) loadGS(e.target.files[0]); };
+
+        // --- 手势识别 ---
+        const video = document.getElementById('webcam');
+        const gestureText = document.getElementById('gesture-text');
+        const hands = new Hands({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
+        hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.7, minTrackingConfidence: 0.7 });
+        let prevFistX = null, prevTwoHandDist = null;
+
+        function checkIsFist(handLandmarks) {
+            const wrist = handLandmarks[0];
+            const tips = [8, 12, 16, 20]; 
+            let folded = 0;
+            for (let i of tips) {
+                const dist = Math.hypot(handLandmarks[i].x - wrist.x, handLandmarks[i].y - wrist.y);
+                if (dist < 0.3) folded++; 
+            }
+            return folded >= 3; 
+        }
+
+        hands.onResults((res) => {
+            if (isInteractionActive) return;
+            if (!res.multiHandLandmarks || res.multiHandLandmarks.length === 0) {
+                prevFistX = null; prevTwoHandDist = null;
+                gestureText.innerText = "未检测到手"; return;
+            }
+            const lms = res.multiHandLandmarks;
+            if (lms.length === 2) {
+                prevFistX = null; 
+                const center1 = lms[0][0], center2 = lms[1][0];
+                const dist = Math.hypot(center1.x - center2.x, center1.y - center2.y);
+                if (prevTwoHandDist !== null) {
+                    const delta = dist - prevTwoHandDist;
+                    targetCameraZ -= delta * 35.0; 
+                    targetCameraZ = Math.max(2.0, Math.min(40.0, targetCameraZ)); 
+                }
+                prevTwoHandDist = dist; currentTargetTransition = 0;
+                gestureText.innerText = "👐 推拉镜头";
+            } else if (lms.length === 1) {
+                prevTwoHandDist = null; 
+                const hand = lms[0];
+                const isFist = checkIsFist(hand);
+                const wristX = hand[0].x;
+                if (isFist) {
+                    currentTargetTransition = 0.0;
+                    if (prevFistX !== null) { const deltaX = wristX - prevFistX; targetRotationY += deltaX * 4.0; }
+                    prevFistX = wristX; gestureText.innerText = "✊ 聚合 & 旋转";
+                } else {
+                    currentTargetTransition = 1.0; prevFistX = null; gestureText.innerText = "🖐️ 扩散分离";
+                }
+            }
+        });
+
+        const cam = new Camera(video, { 
+            onFrame: async () => { await hands.send({image: video}); }, 
+            width: 640, height: 480 
+        });
+        cam.start().catch(err => { gestureText.innerText = "未授权或无摄像头"; });
+
+        // --- 渲染循环 ---
+        function animate() {
+            requestAnimationFrame(animate);
+            uniforms.uTransition.value += (currentTargetTransition - uniforms.uTransition.value) * 0.08;
+            currentRotationY += (targetRotationY - currentRotationY) * 0.1;
+            camera.position.z += (targetCameraZ - camera.position.z) * 0.08;
+            if (gsPoints) {
+                gsPoints.rotation.y = currentRotationY;
+                if (uniforms.uTransition.value > 0.8) targetRotationY += 0.002; 
+            }
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        function resize() {
+            camera.aspect = getAspect();
+            camera.updateProjectionMatrix(); 
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            uniforms.uPointMultiplier.value = getPointMultiplier();
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- AI 交互 ---
+        document.getElementById('ai-btn').onclick = () => {
+            const v = document.getElementById('ai-input').value; if(!v) return;
+            const u = document.createElement('div'); u.className='bubble user'; u.innerText=v;
+            document.getElementById('ai-msgs').appendChild(u); document.getElementById('ai-input').value='';
+            setTimeout(() => {
+                const b = document.createElement('div'); b.className='bubble bot'; 
+                b.innerText= "页面现已采用上下分栏布局以适应手机。屏幕上半部分就是 3D 画布，您可以直接用手指进行缩放、拖拽体验，而且我们为 iOS 强制静音了摄像头以允许后台唤起。";
+                document.getElementById('ai-msgs').appendChild(b);
+                document.getElementById('ai-msgs').scrollTop = document.getElementById('ai-msgs').scrollHeight;
+            }, 500);
+        };
+
+        // --- 注册 Service Worker ---
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').then(reg => {
+                console.log('SW 注册成功:', reg.scope);
+            }).catch(err => {
+                console.warn('SW 注册失败:', err);
+            });
+        }
+    </script>
+</body>
+</html>

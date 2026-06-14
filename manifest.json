@@ -1,0 +1,21 @@
+{
+  "name": "金城幻境 · 原画微观系统",
+  "short_name": "古迹元",
+  "description": "粒子星球微观粒子可视化艺术应用，支持手势与触控交互",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#020204",
+  "theme_color": "#ffcc33",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["art", "entertainment"],
+  "screenshots": []
+}
